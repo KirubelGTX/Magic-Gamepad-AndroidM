@@ -33,7 +33,7 @@ Windows: RumbleSender.cs (NEW) Attach, SendWifi; Form1.cs SendRumble; BluetoothS
 Android: util/RumblePlayer.java (NEW) play, stop; connection/Client.java handles "rumble:";
          connection/ConnectionViewModel.java readBluetooth, onRumble, myPlayer
 Message: rumble:<player, 0 = any>:<large>:<small>
-Status: not build-tested yet
+Status: TESTED and WORKED (light pulse, heavy rumble, full vibration); committed and pushed
 
 == BUILD ==
 Windows: .\build.bat  (close the running app first: Stop-Process -Name "Magic Gamepad M")
@@ -41,8 +41,8 @@ Android: .\gradlew.bat assembleDebug "-Dorg.gradle.jvmargs=-Xmx4g"   (Java 17, c
 Firewall: inbound allow rule "Magic Gamepad M" (LocalSubnet) was added for the exe
 
 == STATUS ==
-Git: "version 1" (names, IDs, updater off, jvm file removed) committed and pushed. Everything after it is NOT committed yet.
-Working: Windows build, phone connection, MODE button (user tested)
+Git: "version 1" and later work (up to game rumble) committed and pushed.
+Working: Windows build, phone connection, MODE button, game rumble (user tested)
 Not confirmed: single mode with a second phone, vibration slider, release APK signing
 Known: single mode, a phone that dies without disconnecting keeps the slot -> restart the PC app
 Known: several upstream files break the comment rule (no top comment / comments over 1 line)
