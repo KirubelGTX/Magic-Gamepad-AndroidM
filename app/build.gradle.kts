@@ -8,7 +8,7 @@ android {
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "com.technosaurus.MagicGamepad"
+        applicationId = "com.modded.magicgamepad"
         minSdk = 23
         targetSdk = 37
         versionCode = 25
