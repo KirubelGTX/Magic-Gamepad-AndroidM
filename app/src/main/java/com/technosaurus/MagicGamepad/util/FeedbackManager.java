@@ -18,16 +18,19 @@ public class FeedbackManager {
 
     private static final String TOUCH_FEEDBACK_KEY = "touch_feedback_key";
     private static final int DURATION_MS = 35;
+    private static final String VIBRATION_STRENGTH_KEY = "vibration_strength_key";
     private static final int SAMPLE_RATE = 44100;
     private static final int FREQUENCY_HZ = 300;
 
     private final Vibrator vibrator;
     private final String feedbackType;
+    private final int vibrationStrength; // 1 to 100, set in Settings
     private AudioTrack feedbackTrack;
 
     public FeedbackManager(Context context, SharedPreferences preferences) {
         vibrator = (Vibrator) context.getSystemService(Context.VIBRATOR_SERVICE);
         feedbackType = preferences.getString(TOUCH_FEEDBACK_KEY, "Sound");
+        vibrationStrength = preferences.getInt(VIBRATION_STRENGTH_KEY, 50);
         if (!"Vibration".equals(feedbackType)) {
             initFeedbackSound();
         }
@@ -62,11 +65,15 @@ public class FeedbackManager {
     public void performFeedback() {
         if ("Vibration".equals(feedbackType)) {
             if (vibrator != null) {
+                // Stronger = longer buzz, plus more power on phones that support it
+                int duration = 20 + vibrationStrength * 80 / 100;
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                    vibrator.vibrate(VibrationEffect.createOneShot(DURATION_MS,
-                            VibrationEffect.DEFAULT_AMPLITUDE));
+                    int amplitude = vibrator.hasAmplitudeControl()
+                            ? Math.max(1, vibrationStrength * 255 / 100)
+                            : VibrationEffect.DEFAULT_AMPLITUDE;
+                    vibrator.vibrate(VibrationEffect.createOneShot(duration, amplitude));
                 } else {
-                    vibrator.vibrate(DURATION_MS);
+                    vibrator.vibrate(duration);
                 }
             }
         } else {

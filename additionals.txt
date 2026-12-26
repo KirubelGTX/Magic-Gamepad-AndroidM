@@ -1,0 +1,41 @@
+ADDITIONALS - changes on top of Magic Gamepad by Technosaurus (MIT, keep the license notice)
+Forks: Magic-Gamepad-WindowsM, Magic-Gamepad-AndroidM
+
+== WINDOWS (Magic-Gamepad-WindowsM) ==
+Program.cs              single-instance mutex -> ModdedGamepadMutex
+Magic Gamepad.csproj    AssemblyName -> Magic Gamepad M; SignManifests -> false; added Compile ModeDialog.cs
+Form1.Designer.cs       window title -> Magic Gamepad M
+Form1.cs                AutoUpdater.Start line commented out (keep, may re-enable)
+                        added fields singleMode, _owner
+                        added TryClaim, Release, IsTaken (who owns the single pad)
+                        constructor asks mode; single = 1 virtual pad, multi = 4
+                        single mode: p1..p4 all drive the one pad
+                        single mode: extra Wi-Fi phones get "Rejected", no PC popup
+                        single mode: only the owner leaving resets the pad
+ModeDialog.cs   (NEW)   AskSingleMode: startup Single/Multi popup, X quits
+BluetoothServer.cs      single mode: extra Bluetooth phones closed silently; slot freed on disconnect/stop
+build.bat       (NEW)   builds Release with MSBuild
+
+== ANDROID (Magic-Gamepad-AndroidM) ==
+app/build.gradle.kts    applicationId -> com.modded.magicgamepad
+                        release: isMinifyEnabled=false, isShrinkResources=false, proguardFiles line removed
+res/values/strings.xml  app name -> Magic Gamepad M
+gradle/gradle-daemon-jvm.properties   DELETED (wanted JetBrains Java 21, we use Java 17)
+input/StickModeMenu.java (NEW)  MODE button top center; LS/RS switches (on=Trigger/momentary, off=Toggle)
+                        functions: prefs, isTriggerMode, attach, show, addSwitch; saved in "StickModes"
+input/GamepadInputHelper.java   attaches StickModeMenu; touch listener for Trigger mode; added releaseStick
+screens/SettingsScreen.kt       Vibration Strength slider 1-100 (shown when Vibration picked); added saveVibrationStrength
+util/FeedbackManager.java       reads vibration_strength_key (default 50); duration 20-100 ms; amplitude if phone supports it
+                        (old DURATION_MS is still used by the sound feedback)
+
+== BUILD ==
+Windows: .\build.bat  (close the running app first: Stop-Process -Name "Magic Gamepad M")
+Android: .\gradlew.bat assembleDebug "-Dorg.gradle.jvmargs=-Xmx4g"   (Java 17, command line tools, no Android Studio)
+Firewall: inbound allow rule "Magic Gamepad M" (LocalSubnet) was added for the exe
+
+== STATUS ==
+Git: "version 1" (names, IDs, updater off, jvm file removed) committed and pushed. Everything after it is NOT committed yet.
+Working: Windows build, phone connection, MODE button (user tested)
+Not confirmed: single mode with a second phone, vibration slider, release APK signing
+Known: single mode, a phone that dies without disconnecting keeps the slot -> restart the PC app
+Known: several upstream files break the comment rule (no top comment / comments over 1 line)

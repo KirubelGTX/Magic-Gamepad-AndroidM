@@ -59,6 +59,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -118,6 +119,7 @@ private const val PREFERENCES_FILE      = "com.technosaurus.MagicGamepad.prefere
 private const val TOUCH_FEEDBACK_KEY    = "touch_feedback_key"
 private const val WIFI_SCAN_PORT_KEY    = "wifi_scan_port_key"
 private const val DESCRIPTOR_MODE_KEY = "descriptor_mode_key"
+private const val VIBRATION_STRENGTH_KEY = "vibration_strength_key"
 
 // ── Touch feedback options ────────────────────────────────────────────────────
 enum class TouchFeedback { VIBRATION, SOUND }
@@ -147,6 +149,9 @@ fun SettingsScreen(navController: NavController?) {
             prefs.getString(TOUCH_FEEDBACK_KEY, "Sound")!!.toTouchFeedback()
         )
     }
+    var vibrationStrength by remember {
+        mutableStateOf(prefs.getInt(VIBRATION_STRENGTH_KEY, 50).toFloat())
+    }
     var scanPort by remember {
         mutableStateOf(prefs.getString(WIFI_SCAN_PORT_KEY, "8765") ?: "8765")
     }
@@ -172,6 +177,10 @@ fun SettingsScreen(navController: NavController?) {
     // ── Persist helpers ───────────────────────────────────────────────────────
     fun saveTouchFeedback(value: TouchFeedback) {
         prefs.edit { putString(TOUCH_FEEDBACK_KEY, value.toPrefsString())}
+    }
+    // saveVibrationStrength: stores slider value 1-100, calls prefs.edit.
+    fun saveVibrationStrength(value: Int) {
+        prefs.edit { putInt(VIBRATION_STRENGTH_KEY, value) }
     }
     fun saveScanPort(value: String) {
         prefs.edit { putString(WIFI_SCAN_PORT_KEY, value) }
@@ -393,6 +402,23 @@ fun SettingsScreen(navController: NavController?) {
                             fontSize   = 11.sp,
                             fontFamily = FontFamily.Monospace
                         )
+
+                        if (touchFeedback == TouchFeedback.VIBRATION) {
+                            Text(
+                                "Vibration Strength: ${vibrationStrength.toInt()}%",
+                                color      = S_TextPrim,
+                                fontSize   = 14.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Slider(
+                                value = vibrationStrength,
+                                onValueChange = { vibrationStrength = it },
+                                onValueChangeFinished = {
+                                    saveVibrationStrength(vibrationStrength.toInt())
+                                },
+                                valueRange = 1f..100f
+                            )
+                        }
                     }
                 }
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q){
