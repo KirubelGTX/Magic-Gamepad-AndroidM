@@ -132,6 +132,10 @@ public final class GamepadInputHelper {
         setupStickToggle(LS, gamepad, state, ButtonIndex.BTN_LS, feedback, activity, true);
         setupStickToggle(RS, gamepad, state, ButtonIndex.BTN_RS, feedback, activity, false);
 
+        StickModeMenu.attach(root, activity,
+                () -> releaseStick(LS, gamepad, state, ButtonIndex.BTN_LS, activity, true),
+                () -> releaseStick(RS, gamepad, state, ButtonIndex.BTN_RS, activity, false));
+
         // ── Menu button (touch + long-press to unlock/lock drawer) ─
         setupMenuButton(menuBtn, gamepad, state, feedback, host, root);
 
@@ -231,6 +235,31 @@ public final class GamepadInputHelper {
             else state.RsOn = !isOn;
             feedback.performFeedback();
         });
+        // Trigger mode: pressed only while the finger is down, toggle mode falls through to the click.
+        button.setOnTouchListener((v, event) -> {
+            if (!StickModeMenu.isTriggerMode(activity, isLeft)) return false;
+            int action = event.getActionMasked();
+            if (action == MotionEvent.ACTION_DOWN) {
+                state.buttonState[buttonIndex] = 1;
+                gamepad.setButtonState(state.buttonState);
+                button.setBackgroundColor(
+                        ContextCompat.getColor(activity, R.color.clicked_button_color));
+                feedback.performFeedback();
+            } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                releaseStick(button, gamepad, state, buttonIndex, activity, isLeft);
+            }
+            return true;
+        });
+    }
+
+    // releaseStick: lets go of LS or RS, calls InputObserver.setButtonState.
+    private static void releaseStick(Button button, InputObserver gamepad, State state,
+                                     int buttonIndex, Activity activity, boolean isLeft) {
+        state.buttonState[buttonIndex] = 0;
+        gamepad.setButtonState(state.buttonState);
+        button.setBackgroundColor(ContextCompat.getColor(activity, R.color.default_button_color));
+        if (isLeft) state.LsOn = false;
+        else state.RsOn = false;
     }
 
     private static void setupMenuButton(ImageButton menuBtn, InputObserver gamepad,
