@@ -10,12 +10,17 @@ import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
 
+import com.technosaurus.MagicGamepad.util.RumblePlayer;
+
 import androidx.annotation.NonNull;
 import androidx.annotation.RequiresApi;
 import androidx.lifecycle.AndroidViewModel;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStreamReader;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.util.concurrent.ExecutorService;
@@ -27,6 +32,7 @@ public class ConnectionViewModel extends AndroidViewModel {
     private String BtDeviceName;
     private Client client;
     private UdpClient udp;
+    private volatile int myPlayer = 1; // taken from the last "p1".."p4" message sent
     private final ExecutorService sendExecutor = Executors.newSingleThreadExecutor();
     private final MutableLiveData<Boolean> disconnectedLiveData = new MutableLiveData<>(false);
 
@@ -47,6 +53,7 @@ public class ConnectionViewModel extends AndroidViewModel {
                     if (BtSocket.connectToServer(BtSocket.getDeviceByName(BtDeviceName))) {
 
                         approvedLiveData.postValue(true);
+                        new Thread(this::readBluetooth).start();
                     } else {
                         disconnectedLiveData.postValue(true);
                     }
@@ -117,6 +124,9 @@ public class ConnectionViewModel extends AndroidViewModel {
     }
 
     public void send(String msg) {
+        if (msg.length() > 1 && msg.charAt(0) == 'p' && msg.charAt(1) >= '1' && msg.charAt(1) <= '4') {
+            myPlayer = msg.charAt(1) - '0';
+        }
         sendExecutor.execute(() -> {
             if (BtDeviceName!=null) {
                 try {
@@ -150,6 +160,26 @@ public class ConnectionViewModel extends AndroidViewModel {
         });
     }
 
+    // readBluetooth: reads PC lines over Bluetooth, calls onRumble.
+    private void readBluetooth() {
+        try {
+            BufferedReader reader = new BufferedReader(
+                    new InputStreamReader(BtSocket.socket.getInputStream()));
+            String line;
+            while ((line = reader.readLine()) != null) {
+                if (line.startsWith("rumble:")) onRumble(line);
+            }
+        } catch (IOException e) {
+            Log.d("Bluetooth read ended: ", e.toString());
+        }
+        RumblePlayer.stop(getApplication());
+    }
+
+    // onRumble: handles a rumble message, calls RumblePlayer.play.
+    public void onRumble(String message) {
+        RumblePlayer.play(getApplication(), message, myPlayer);
+    }
+
     public LiveData<Boolean> getDisconnectedLiveData() {
         return disconnectedLiveData;
     }
@@ -160,6 +190,7 @@ public class ConnectionViewModel extends AndroidViewModel {
         approvedLiveData.postValue(true);
     }
     public void onDisconnect(){
+        RumblePlayer.stop(getApplication());
         disconnectedLiveData.postValue(true);
     }
     public Client getClient() {
@@ -169,6 +200,7 @@ public class ConnectionViewModel extends AndroidViewModel {
     @Override
     protected void onCleared() {
         super.onCleared();
+        RumblePlayer.stop(getApplication());
         Log.d("Disconnecting","");
         if (BtDeviceName!=null) {
             BtSocket.disconnect();

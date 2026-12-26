@@ -28,6 +28,8 @@ public class Client extends WebSocketClient {
             viewModel.onApproved();
         } else if (message.equals("Rejected")) {
             close();
+        } else if (message.startsWith("rumble:")) {
+            viewModel.onRumble(message);
         }
     }
 

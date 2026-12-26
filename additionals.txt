@@ -28,6 +28,13 @@ screens/SettingsScreen.kt       Vibration Strength slider 1-100 (shown when Vibr
 util/FeedbackManager.java       reads vibration_strength_key (default 50); duration 20-100 ms; amplitude if phone supports it
                         (old DURATION_MS is still used by the sound feedback)
 
+== GAME RUMBLE (PC -> phone, Wi-Fi + Bluetooth) ==
+Windows: RumbleSender.cs (NEW) Attach, SendWifi; Form1.cs SendRumble; BluetoothServer.cs SendToAll; csproj lists RumbleSender.cs
+Android: util/RumblePlayer.java (NEW) play, stop; connection/Client.java handles "rumble:";
+         connection/ConnectionViewModel.java readBluetooth, onRumble, myPlayer
+Message: rumble:<player, 0 = any>:<large>:<small>
+Status: not build-tested yet
+
 == BUILD ==
 Windows: .\build.bat  (close the running app first: Stop-Process -Name "Magic Gamepad M")
 Android: .\gradlew.bat assembleDebug "-Dorg.gradle.jvmargs=-Xmx4g"   (Java 17, command line tools, no Android Studio)
